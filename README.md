@@ -71,7 +71,7 @@ Six of the cases are held out: the agent must not be tuned on them, so they show
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--runs` | 5 | Runs of each case. One run of all 22 costs about $0.42. |
+| `--runs` | 5 | Runs of each case. One run of all 22 costs about $0.35. |
 | `--skip-held-out` | off | Runs only the 16 original cases |
 | `--limit` | 2 | Stops at this many dollars, counting everything in `evals/results/spending.jsonl` |
 

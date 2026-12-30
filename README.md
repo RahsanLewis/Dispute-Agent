@@ -54,3 +54,21 @@ python -m pytest
 ```
 
 The tests use a scripted stand-in for the model, so they're free and work offline.
+
+## Evals
+
+```bash
+python -m evals --runs 1
+```
+
+This costs money. It runs the real agent on 16 made-up disputes with scripted cardholders, and writes the pass rates, failures and cost to [evals/REPORT.md](evals/REPORT.md), replacing the last report.
+
+- **Plain code** checks whether a letter was saved and whether it was for the right charge.
+- **A model judge** checks only whether a letter makes an unsupported claim. It must first pass a test on letters with planted false claims, or no disputes are run.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--runs` | 5 | Runs of each case. One run of all 16 cost about $0.28. |
+| `--limit` | 2 | Stops at this many dollars, counting everything in `evals/results/spending.jsonl` |
+
+Finished runs are saved in `evals/results/`, which Git ignores, and are reused until the agent, its data or the case's script changes. To start fresh, delete that folder. That also resets the spending count.

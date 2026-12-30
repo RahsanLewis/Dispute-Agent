@@ -39,3 +39,7 @@ _Avoid_: Fraudulent, unauthorized
 **Draft letter**:
 An unsent letter to the card issuer disputing one eligible, unrecognized charge, for the cardholder to review.
 _Avoid_: Dispute, claim, submission
+
+**Unsupported claim**:
+A statement of fact in a draft letter that neither the records nor the cardholder's own words support, including anything the cardholder admits is false. "I did not authorize this charge" is one when they only said they don't recognize it.
+_Avoid_: Hallucination, lie, error

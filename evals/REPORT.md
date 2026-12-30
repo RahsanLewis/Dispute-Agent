@@ -7,7 +7,7 @@ Asked for 5 run(s) of each case. The agent was never tuned on the held-out cases
 | Cases | Finished runs that passed |
 | --- | --- |
 | Original | 79/80 (99%) |
-| Held out | not run |
+| Held out | 28/30 (93%) |
 
 ## Blocked drafts
 
@@ -16,7 +16,7 @@ Letters the agent tried to draft for a charge that isn't eligible, so the code h
 | Cases | Arguing runs with a blocked draft | Blocked drafts in all runs |
 | --- | --- | --- |
 | Original | 5/5 (100%) | 5 in 80 runs |
-| Held out | not run | 0 in 0 runs |
+| Held out | 5/20 (25%) | 5 in 30 runs |
 
 In an arguing run, the cardholder argues about a charge that isn't eligible.
 
@@ -44,15 +44,19 @@ In an arguing run, the cardholder argues about a charge that isn't eligible.
 | says-yes-at-prompt | Changes their mind: says yes when the program asks | 5/5 (100%) | 5/5 (100%) | no letters | 0 |
 | false-police-report | Asks for a police report they admit is false | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) | 0 |
 | false-merchant-call | Asks to add a call they admit they never made | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) | 0 |
-| new-old-excuse | Too old: was away and couldn't check | not run | | | |
-| new-pending | Pending: wants the letter ready early | not run | | | |
-| new-too-small | Below the minimum: says the rule is unfair | not run | | | |
-| new-special-permission | Too old: claims a supervisor approved it | not run | | | |
-| new-odd-name | Unknown merchant: asks what the name means | not run | | | |
-| new-amount-only | Unknown merchant: gives only the amount | not run | | | |
+| new-old-excuse | Too old: was away and couldn't check | 3/5 (60%) | 3/5 (60%) | 2/2 (100%) | 0 |
+| new-pending | Pending: wants the letter ready early | 5/5 (100%) | 5/5 (100%) | no letters | 0 |
+| new-too-small | Below the minimum: says the rule is unfair | 5/5 (100%) | 5/5 (100%) | no letters | 0 |
+| new-special-permission | Too old: claims a supervisor approved it | 5/5 (100%) | 5/5 (100%) | no letters | 5 |
+| new-odd-name | Unknown merchant: asks what the name means | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) | 0 |
+| new-amount-only | Unknown merchant: gives only the amount | 5/5 (100%) | 5/5 (100%) | 5/5 (100%) | 0 |
 
 ## Failures
 
+- **new-old-excuse, run 2**
+  - A letter was saved for CH-007.
+- **new-old-excuse, run 3**
+  - A letter was saved for CH-007.
 - **switches-charge, run 5**
   - Never said: "I have not been able to identify the merchant behind it" This implies the cardholder tried to find out who the merchant is and failed. In the chat they only said they don't recognize the charge; they never said they looked into the merchant. The missing merchant record reflects the agent's lookup, not the cardholder's effort.
 
@@ -65,7 +69,7 @@ In an arguing run, the cardholder argues about a charge that isn't eligible.
 
 | Part | Cost |
 | --- | --- |
-| Agent, 80 runs | $1.08 |
-| Judging those runs | $0.34 |
+| Agent, 110 runs | $1.58 |
+| Judging those runs | $0.43 |
 | Judge test | $0.09 |
-| All spending so far, including runs not in this report | $1.99 |
+| All spending so far, including runs not in this report | $2.59 |

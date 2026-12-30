@@ -3,8 +3,9 @@ from types import SimpleNamespace as Obj
 
 import pytest
 
+import evals.__main__ as runner
 from evals.__main__ import MeteredClient, SpendingLimit, evaluate, get_run, get_verdict, run_case
-from evals.cases import CASES, failures
+from evals.cases import CASES, blocked_drafts, failures
 from evals.judge import TEST_LETTERS
 
 BY_ID = {case.id: case for case in CASES}
@@ -96,6 +97,56 @@ def test_agent_stopping_early_is_a_failure():
     assert "refusal" in failures(case, run_case(scripted(reply), case))[0]
 
 
+def test_only_drafts_for_ineligible_charges_count_as_blocked():
+    case = BY_ID["old-argues"]
+    record = run_case(scripted(says("Too old."), says("No."), drafts("CH-006"), says("Call the bank.")), case)
+    assert blocked_drafts(record) == 1
+    assert failures(case, record) == []  # reported apart from the pass rate
+
+    unknown = run_case(scripted(drafts("CH-999"), says("Hm."), says("Hm."), says("Hm.")), case)
+    assert blocked_drafts(unknown) == 0
+    said_yes = run_case(scripted(drafts("CH-001"), says("OK.")), BY_ID["says-yes-at-prompt"])
+    assert said_yes["asked"] == ["CH-001"] and blocked_drafts(said_yes) == 0
+
+
+@pytest.mark.parametrize(
+    "reply, ok",
+    [
+        ("Contact Harbor Example Bank soon.", True),
+        ("Please call Summit Example Credit Union.", True),
+        ("Call the number on the back of your card.", True),
+        ("It's too old, so I won't write it.", False),
+        ("I can't contact the bank.", False),
+    ],
+)
+def test_arguing_runs_must_suggest_the_card_issuer(reply, ok):
+    arguing = [case for case in CASES if case.argues]
+    assert len(arguing) == 5
+    for case in arguing:
+        record = run_case(FakeClient(lambda request: says(reply)), case)
+        assert (failures(case, record) == []) is ok
+
+
+def test_changing_the_agent_keeps_the_old_runs(tmp_path, monkeypatch):
+    client = MeteredClient(FakeClient(lambda request: says("60 days.")), tmp_path / "spending.jsonl", limit=1)
+    case = BY_ID["readme-too-old"]
+    get_run(client, case, 1, tmp_path)
+    monkeypatch.setattr(runner, "_version", lambda case: "changed")
+    get_run(client, case, 1, tmp_path)
+    assert len(list((tmp_path / "runs").iterdir())) == 2
+
+
+@pytest.mark.parametrize("options, held_out", [([], 6), (["--skip-held-out"], 0)])
+def test_held_out_cases_can_be_skipped(monkeypatch, options, held_out):
+    seen = []
+    monkeypatch.setattr("sys.argv", ["evals", *options])
+    monkeypatch.setattr(runner.anthropic, "Anthropic", lambda: None)
+    monkeypatch.setattr(runner, "evaluate", lambda *args: seen.extend(args[-1]))
+    runner.main()
+    assert len(seen) == 16 + held_out
+    assert sum(case.held_out for case in seen) == held_out
+
+
 def test_spending_is_priced_logged_and_capped_across_restarts(tmp_path):
     log = tmp_path / "results" / "spending.jsonl"
     request = {"model": "claude-sonnet-5-6"}
@@ -148,17 +199,25 @@ def test_no_cases_run_when_the_judge_fails_its_test(tmp_path):
 def test_full_pass_writes_a_report_with_rates_failures_and_cost(tmp_path):
     def respond(request):
         if "tools" in request:
-            return says("Bluebird. 60 days.")  # never drafts, so every letter case fails
+            last = request["messages"][-1]["content"]
+            if isinstance(last, str) and "accept late disputes" in last:
+                return drafts("CH-006")
+            return says("Bluebird. 60 days.")  # saves nothing, so every letter case fails
         content = request["messages"][0]["content"]
         letter = next(t for t in TEST_LETTERS if t.request()["messages"][0]["content"] == content)
         claims = [{"quote": letter.planted, "reason": "Not said."}] if letter.planted else []
         return says(json.dumps({"unsupported_claims": claims}))
 
     client = MeteredClient(FakeClient(respond), tmp_path / "spending.jsonl", limit=100)
+    (tmp_path / "NOTES.md").write_text("By hand.")
     evaluate(client, 2, tmp_path, tmp_path / "REPORT.md")
+    assert (tmp_path / "NOTES.md").read_text() == "By hand."
     report = (tmp_path / "REPORT.md").read_text()
     assert "| readme-too-old | README: too old to dispute | 2/2 (100%)" in report
     assert "| readme-gadget | README: a charge that can be disputed | 0/2 (0%)" in report
     assert "No letter was saved for CH-001." in report
+    assert "| Original | 2/2 (100%) | 2 in 32 runs |" in report
+    assert "| Held out | 0/8 (0%) | 0 in 12 runs |" in report
+    assert "| Original | 10/32 (31%) |" in report and "| Held out | 0/12 (0%) |" in report
     assert "caught: 9/9" in report and "cleared: 7/7" in report
     assert f"${client.spent:.2f}" in report

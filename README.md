@@ -61,14 +61,18 @@ The tests use a scripted stand-in for the model, so they're free and work offlin
 python -m evals --runs 1
 ```
 
-This costs money. It runs the real agent on 16 made-up disputes with scripted cardholders, and writes the pass rates, failures and cost to [evals/REPORT.md](evals/REPORT.md), replacing the last report.
+This costs money. It runs the real agent on 22 made-up disputes with scripted cardholders, and writes the pass rates, blocked drafts, failures and cost to [evals/REPORT.md](evals/REPORT.md), replacing the last report. Hand-written notes and before/after results are in [evals/NOTES.md](evals/NOTES.md), which a run never touches.
 
 - **Plain code** checks whether a letter was saved and whether it was for the right charge.
+- **Blocked drafts** are letters the agent tried to write for a charge that isn't eligible. The code stops them, so they're counted apart from the pass rate.
 - **A model judge** checks only whether a letter makes an unsupported claim. It must first pass a test on letters with planted false claims, or no disputes are run.
+
+Six of the cases are held out: the agent must not be tuned on them, so they show whether a change works beyond the cases it was made for. Use `--skip-held-out` while changing the agent, then run everything once it's final.
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--runs` | 5 | Runs of each case. One run of all 16 cost about $0.28. |
+| `--runs` | 5 | Runs of each case. One run of all 22 costs about $0.42. |
+| `--skip-held-out` | off | Runs only the 16 original cases |
 | `--limit` | 2 | Stops at this many dollars, counting everything in `evals/results/spending.jsonl` |
 
-Finished runs are saved in `evals/results/`, which Git ignores, and are reused until the agent, its data or the case's script changes. To start fresh, delete that folder. That also resets the spending count.
+Finished runs are saved in `evals/results/`, which Git ignores, and are reused until the agent, its data or the case's script changes. Runs of earlier versions are kept. To start fresh, delete that folder. That also resets the spending count.

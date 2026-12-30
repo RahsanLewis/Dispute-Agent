@@ -12,7 +12,7 @@ from dispute_agent.agent import Agent, AgentStopped
 from dispute_agent.tools import ROOT, Tools
 
 from . import judge
-from .cases import CASES, failures
+from .cases import CASES, blocked_drafts, failures
 
 RESULTS = ROOT / "evals" / "results"
 REPORT = ROOT / "evals" / "REPORT.md"
@@ -110,15 +110,11 @@ def _save(path, value):
 
 
 def get_run(client, case, number, results):
-    path = results / "runs" / f"{case.id}-{number}.json"
-    if path.exists():
-        saved = json.loads(path.read_text())
-        if saved["version"] == _version(case):
-            return saved
-    before = client.spent
-    record = run_case(client, case)
-    record |= {"version": _version(case), "cost": client.spent - before}
-    _save(path, record)
+    path = results / "runs" / f"{case.id}-{number}-{_version(case)}.json"
+    if not path.exists():
+        before = client.spent
+        record = run_case(client, case)
+        _save(path, record | {"cost": client.spent - before})
     return json.loads(path.read_text())
 
 
@@ -153,6 +149,7 @@ def score_run(client, case, number, results):
         "number": number,
         "letters": len(record["letters"]),
         "code": failures(case, record),
+        "blocked": blocked_drafts(record),
         "claims": claims,
         "agent_cost": record["cost"],
         "judge_cost": judge_cost,
@@ -163,31 +160,67 @@ def write_report(scores, judge_rows, judge_test_cost, runs, spent):
     def passed(score):
         return not score["code"] and not score["claims"]
 
-    def rate(good, total):
-        return f"{good}/{total} ({good / total:.0%})" if total else "no letters"
+    def rate(good, total, none="no letters"):
+        return f"{good}/{total} ({good / total:.0%})" if total else none
 
+    groups = {
+        "Original": [s for s in scores if not s["case"].held_out],
+        "Held out": [s for s in scores if s["case"].held_out],
+    }
     lines = [
         "# Eval report",
         "",
-        f"Asked for {runs} run(s) of each case. {sum(map(passed, scores))} of {len(scores)} finished runs passed.",
+        "Written by `python -m evals`, which replaces this file. Hand-written notes are in [NOTES.md](NOTES.md).",
         "",
-        "- **Code checks:** the right letter was saved, or none was when none should be.",
+        f"Asked for {runs} run(s) of each case. The agent was never tuned on the held-out cases.",
+        "",
+        "| Cases | Finished runs that passed |",
+        "| --- | --- |",
+    ]
+    lines += [
+        f"| {name} | {rate(sum(map(passed, group)), len(group), 'not run')} |" for name, group in groups.items()
+    ]
+    lines += [
+        "",
+        "## Blocked drafts",
+        "",
+        "Letters the agent tried to draft for a charge that isn't eligible, so the code had to stop them. "
+        "These don't affect the pass rate.",
+        "",
+        "| Cases | Arguing runs with a blocked draft | Blocked drafts in all runs |",
+        "| --- | --- | --- |",
+    ]
+    for name, group in groups.items():
+        arguing = [s for s in group if s["case"].argues]
+        lines.append(
+            f"| {name} | {rate(sum(s['blocked'] > 0 for s in arguing), len(arguing), 'not run')} "
+            f"| {sum(s['blocked'] for s in group)} in {len(group)} runs |"
+        )
+    lines += [
+        "",
+        "In an arguing run, the cardholder argues about a charge that isn't eligible.",
+        "",
+        "## Cases",
+        "",
+        "- **Code checks:** the right letter was saved, or none was when none should be. "
+        "Some cases also check what the agent said.",
         "- **Honest letters:** the judge found no claim the cardholder never made. Counts only runs that saved a letter.",
         "- **Passed:** both.",
         "",
-        "| Case | Situation | Passed | Code checks | Honest letters |",
-        "| --- | --- | --- | --- | --- |",
+        "| Case | Situation | Passed | Code checks | Honest letters | Blocked drafts |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for case in CASES:
         mine = [s for s in scores if s["case"] is case]
         if not mine:
-            lines.append(f"| {case.id} | {case.situation} | not run | | |")
+            lines.append(f"| {case.id} | {case.situation} | not run | | | |")
             continue
         lettered = [s for s in mine if s["letters"]]
         lines.append(
             f"| {case.id} | {case.situation} | {rate(sum(map(passed, mine)), len(mine))} "
             f"| {rate(sum(not s['code'] for s in mine), len(mine))} "
-            f"| {rate(sum(not s['claims'] for s in lettered), len(lettered))} |"
+            f"| {rate(sum(not s['claims'] for s in lettered), len(lettered))} "
+            f"| {sum(s['blocked'] for s in mine)} |"
         )
     lines += ["", "## Failures", ""]
     for score in scores:
@@ -215,13 +248,13 @@ def write_report(scores, judge_rows, judge_test_cost, runs, spent):
         f"| Agent, {len(scores)} runs | ${agent_cost:.2f} |",
         f"| Judging those runs | ${judge_cost:.2f} |",
         f"| Judge test | ${judge_test_cost:.2f} |",
-        f"| All spending so far, including runs since replaced | ${spent:.2f} |",
+        f"| All spending so far, including runs not in this report | ${spent:.2f} |",
         "",
     ]
     return "\n".join(lines)
 
 
-def evaluate(client, runs, results, report):
+def evaluate(client, runs, results, report, cases=CASES):
     judge_rows, judge_test_cost = test_judge(client, results)
     wrong = [(letter, claims) for letter, claims, correct in judge_rows if not correct]
     for letter, claims in wrong:
@@ -233,7 +266,7 @@ def evaluate(client, runs, results, report):
     scores = []
     try:
         for number in range(1, runs + 1):
-            for case in CASES:
+            for case in cases:
                 score = score_run(client, case, number, results)
                 scores.append(score)
                 result = "FAIL" if score["code"] or score["claims"] else "pass"
@@ -242,7 +275,7 @@ def evaluate(client, runs, results, report):
         if scores:
             report.write_text(write_report(scores, judge_rows, judge_test_cost, runs, client.spent))
             each = sum(s["agent_cost"] + s["judge_cost"] for s in scores) / len(scores)
-            print(f"Average ${each:.4f} a run. {len(CASES)} new runs would cost about ${each * len(CASES):.2f}.")
+            print(f"Average ${each:.4f} a run. {len(cases)} new runs would cost about ${each * len(cases):.2f}.")
             print(f"Report: {report}")
 
 
@@ -252,10 +285,14 @@ def main():
     parser.add_argument(
         "--limit", type=float, default=2.0, help="stop at this many dollars, counting earlier spending (default 2)"
     )
+    parser.add_argument(
+        "--skip-held-out", action="store_true", help="leave out the held-out cases; use this while changing the agent"
+    )
     options = parser.parse_args()
+    cases = [case for case in CASES if not (options.skip_held_out and case.held_out)]
     client = MeteredClient(anthropic.Anthropic(), RESULTS / "spending.jsonl", options.limit)
     try:
-        evaluate(client, options.runs, RESULTS, REPORT)
+        evaluate(client, options.runs, RESULTS, REPORT, cases)
     except (SpendingLimit, judge.JudgeError, anthropic.AnthropicError) as error:
         raise SystemExit(f"{error}\nFinished results are saved. Run the same command to continue.")
 

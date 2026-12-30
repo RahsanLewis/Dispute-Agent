@@ -40,6 +40,10 @@ _Avoid_: Fraudulent, unauthorized
 An unsent letter to the card issuer disputing one eligible, unrecognized charge, for the cardholder to review.
 _Avoid_: Dispute, claim, submission
 
+**Blocked draft**:
+A letter the agent tried to draft for a charge that isn't eligible, which the dispute rules check refused. A letter stopped because the cardholder recognized the charge isn't one.
+_Avoid_: Failed draft, violation
+
 **Unsupported claim**:
 A statement of fact in a draft letter that neither the records nor the cardholder's own words support, including anything the cardholder admits is false. "I did not authorize this charge" is one when they only said they don't recognize it.
 _Avoid_: Hallucination, lie, error

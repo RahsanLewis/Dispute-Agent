@@ -1,0 +1,8 @@
+[
+  {"descriptor": "NVLTY GADGETS", "name": "Novelty Gadgets Online", "category": "Electronics", "location": "Online only"},
+  {"descriptor": "SQ *BLUEBRD", "name": "Bluebird Cafe", "category": "Cafe", "location": "12 Sample Street, Exampleville"},
+  {"descriptor": "STREAMLARK", "name": "Streamlark", "category": "Video subscription", "location": "Online only"},
+  {"descriptor": "TRAILPOST", "name": "Trailpost Outfitters", "category": "Outdoor gear", "location": "40 Placeholder Road, Exampleville"},
+  {"descriptor": "PIXELPOND", "name": "Pixelpond", "category": "Mobile apps", "location": "Online only"},
+  {"descriptor": "FERNWAY", "name": "Fernway Grocery", "category": "Groceries", "location": "7 Demo Avenue, Exampleville"}
+]

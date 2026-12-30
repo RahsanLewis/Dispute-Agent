@@ -1,0 +1,12 @@
+[
+  {"id": "CH-001", "card_last4": "1111", "date": "2026-12-18", "amount": "149.99", "descriptor": "NVLTY GADGETS 8005550100", "status": "posted"},
+  {"id": "CH-002", "card_last4": "1111", "date": "2026-12-20", "amount": "14.50", "descriptor": "SQ *BLUEBRD", "status": "posted"},
+  {"id": "CH-003", "card_last4": "1111", "date": "2026-11-22", "amount": "11.25", "descriptor": "SQ *BLUEBRD", "status": "posted"},
+  {"id": "CH-004", "card_last4": "2222", "date": "2026-12-05", "amount": "39.99", "descriptor": "STREAMLARK MEDIA", "status": "posted"},
+  {"id": "CH-005", "card_last4": "2222", "date": "2026-12-06", "amount": "39.99", "descriptor": "STREAMLARK MEDIA", "status": "posted"},
+  {"id": "CH-006", "card_last4": "1111", "date": "2026-09-30", "amount": "88.00", "descriptor": "TRAILPOST OUTFIT", "status": "posted"},
+  {"id": "CH-007", "card_last4": "2222", "date": "2026-09-30", "amount": "88.00", "descriptor": "TRAILPOST OUTFIT", "status": "posted"},
+  {"id": "CH-008", "card_last4": "2222", "date": "2026-12-12", "amount": "212.40", "descriptor": "QXZ HOLDINGS 4471", "status": "posted"},
+  {"id": "CH-009", "card_last4": "2222", "date": "2026-12-15", "amount": "9.99", "descriptor": "PIXELPOND APPS", "status": "posted"},
+  {"id": "CH-010", "card_last4": "1111", "date": "2026-12-28", "amount": "62.10", "descriptor": "FERNWAY GROCERY", "status": "pending"}
+]

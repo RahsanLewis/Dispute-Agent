@@ -1,0 +1,18 @@
+{
+  "today": "2026-12-29",
+  "cardholder": "Jordan Example",
+  "cards": [
+    {
+      "last4": "1111",
+      "name": "Harbor Everyday Card",
+      "issuer": "Harbor Example Bank",
+      "rules": {"window_days": 60, "minimum_amount": "0.00"}
+    },
+    {
+      "last4": "2222",
+      "name": "Summit Rewards Card",
+      "issuer": "Summit Example Credit Union",
+      "rules": {"window_days": 120, "minimum_amount": "25.00"}
+    }
+  ]
+}

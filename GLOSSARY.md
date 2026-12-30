@@ -1,4 +1,4 @@
-# Dispute Agent
+# AI Dispute Agent
 
 Helps a cardholder dispute a charge they don't recognize, up to a draft letter they review and send themselves.
 

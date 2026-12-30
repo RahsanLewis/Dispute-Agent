@@ -1,4 +1,4 @@
-# dispute-agent
+# AI Dispute Agent
 
 An AI agent that helps a cardholder dispute a charge they don't recognize. In a terminal chat, it finds the charge, looks up the merchant, checks the card's dispute rules, and drafts a letter for the cardholder to review.
 
